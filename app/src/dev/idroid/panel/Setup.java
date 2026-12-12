@@ -35,19 +35,19 @@ final class Setup {
      * download, the images it holds and the files unpacked from them, at the most at once.
      */
     static long storageNeededWhole(Context c) {
-        return Device.current(c).storageNeeded;
+        Device d = Device.current(c);
+        return LiteProfile.storageNeeded(Lite.enabled(c), d == Device.PHONE, false,
+                d.storageNeeded, FirmwareDownload.total(c));
     }
 
     /** From an IPSW already on the phone: the same, less the download, which is read in place. */
     static long storageNeededLocal(Context c) {
-        return storageNeededWhole(c) - FirmwareDownload.total(c);
+        Device d = Device.current(c);
+        return LiteProfile.storageNeeded(Lite.enabled(c), d == Device.PHONE, true,
+                d.storageNeeded, FirmwareDownload.total(c));
     }
-    /**
-     * Less memory than an 8 GB device reports (part of it is the kernel's and the GPU's):
-     * some 8 GB phones (e.g. Galaxy S23, SM-S911B) report ~6.91 GiB usable to Android, while
-     * 6 GB phones stay below 6 GiB (matching SetupActivity's sold-size rounding).
-     */
-    static final long MEMORY_RECOMMENDED = (6L << 30) + 1;
+    /** The memory below which Lite is the default (LiteProfile), matching the guide's rounding. */
+    static final long MEMORY_RECOMMENDED = LiteProfile.MEMORY_RECOMMENDED;
     /** The processor's features ikernel needs (README): LSE atomics. */
     private static final String[] CPU_REQUIRED = {"atomics"};
     /** Those it can do without: rewritten in the shared cache, the rest done in software. */

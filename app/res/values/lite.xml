@@ -1,0 +1,6 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="lite_title">Lite mode</string>
+    <string name="lite_on">On: 2× rendering and 30 Hz for lower-end phones, and installs need far less free storage. Applies at the next boot.</string>
+    <string name="lite_off">Off: full rendering quality and refresh rate. On by default below 8 GB of memory.</string>
+</resources>

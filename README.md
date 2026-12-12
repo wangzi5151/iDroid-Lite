@@ -26,6 +26,11 @@ emulation and no hypervisor: a small program, `ikernel`, stands in for Apple's X
 > **Work in progress.** Expect rough edges and missing features. iDroid contains no Apple
 > software: the app downloads the firmware directly from Apple's servers onto your device.
 
+> **This is iDroid Lite**, a fork of [tiann/iDroid](https://github.com/tiann/iDroid) aimed at
+> lower-end phones: a Lite mode (on by default below 8 GB of memory) renders at 2× and 30 Hz
+> and installs with far less free storage. See [docs/lite.md](docs/lite.md) for what it does,
+> what it deliberately does not do yet, and how its claims will be measured.
+
 ## Demo
 
 <p align="center">

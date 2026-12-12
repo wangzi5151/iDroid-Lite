@@ -197,8 +197,15 @@ public final class SettingsActivity extends Activity {
         if (Device.current(this) == Device.PHONE) {
             android.content.SharedPreferences prefs = getSharedPreferences(PhoneDisplay.PREFS, MODE_PRIVATE);
             PhoneDisplay display = new PhoneDisplay(prefs.getInt(PhoneDisplay.WIDTH, 390),
-                    prefs.getInt(PhoneDisplay.SCALE, 3));
+                    Lite.displayScale(this, prefs));
             LinearLayout screen = group(getString(R.string.phone_display));
+            boolean lite = Lite.enabled(this);
+            ui.switchRow(screen, getString(R.string.lite_title),
+                    getString(lite ? R.string.lite_on : R.string.lite_off), lite,
+                    (button, checked) -> {
+                        Lite.setEnabled(this, checked);
+                        button.post(this::render);
+                    });
             row(screen, getString(R.string.phone_zoom), getString(R.string.phone_points, display.points),
                     v -> chooseDisplay(prefs, display, true));
             row(screen, getString(R.string.phone_quality), display.scale + "× · " + display.mode(),
