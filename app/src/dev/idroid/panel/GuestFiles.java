@@ -45,11 +45,38 @@ final class GuestFiles {
         }
         copy(c, "assets/audio/iDroidAudio.driver/", new File(root, "Library/Audio/Plug-Ins/HAL/iDroidAudio.driver"));
         copy(c, "assets/daemons/", new File(root, "usr/libexec"));
+        if (device == Device.PHONE && Lite.enabled(c)) litePrune(c, root);
         daemonJobs(c, root);
         shallowFramebuffer(root);
         timeZone(root);
         registry(c, root);
         camera(c, root);
+    }
+
+    /**
+     * A Lite phone root's pruned asset directories (tools/fwprep/prune.go): a root
+     * installed before Lite, or with Lite off, still carries them, so they are removed
+     * before the boot that first has Lite on. fwprep stamps the root, so later boots
+     * are a fast no-op; the long wait is only for the first removal of ~1.7 GB.
+     * One-way: turning Lite off does not bring them back, reinstalling firmware does.
+     */
+    private static void litePrune(Context c, File root) {
+        File fwprep = new File(c.getApplicationInfo().nativeLibraryDir, "libfwprep.so");
+        if (!fwprep.exists()) return;
+        try {
+            Process p = new ProcessBuilder(fwprep.getPath(), "prune-lite", "-root", root.getPath())
+                    .redirectErrorStream(true)
+                    .redirectOutput(new File(root.getParentFile(), "fwprep-prune.log"))
+                    .start();
+            if (!p.waitFor(180, java.util.concurrent.TimeUnit.SECONDS)) {
+                p.destroyForcibly();
+                Log.w(TAG, "Lite prune timed out; it finishes at the next boot");
+            } else if (p.exitValue() != 0) Log.w(TAG, "Lite prune failed (files/fwprep-prune.log)");
+        } catch (IOException e) {
+            Log.w(TAG, "cannot prune the root for Lite", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private static void camera(Context c, File root) {
