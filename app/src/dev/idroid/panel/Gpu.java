@@ -380,6 +380,8 @@ final class Gpu {
         // is on, and lets them back to the guest's rate when saver goes off. While
         // saver is on the guest may pace above the 60 Hz panel until saver turns off.
         float allowed = allowedRate(c, false);
+        // Lite caps the guest's beat at 30 Hz: half the frames to composite and translate.
+        if (Device.current(c) == Device.PHONE) allowed = LiteProfile.refreshRate(Lite.enabled(c), allowed);
         if (allowed >= 10) Collections.addAll(o, "--refresh", String.valueOf(Math.round(allowed)));
         return o;
     }

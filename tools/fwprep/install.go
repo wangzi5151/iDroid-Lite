@@ -72,6 +72,9 @@ func install(args []string) error {
 	local := fl.Bool("local-ipsw", false, "read a seekable IPSW on stdin or a passed descriptor")
 	socket := fl.String("local-ipsw-socket", "", "private Unix socket for IPSW descriptor")
 	keep := fl.Bool("keep", false, "keep the images afterwards")
+	lite := fl.Bool("lite", false, "delete each downloaded image as soon as it is unpacked, "+
+		"so the install needs far less free storage at its peak (an interrupted install "+
+		"then has to download the deleted images again)")
 	device := fl.String("device", phoneDevice, "the device the firmware is for")
 	fl.Parse(args)
 	if *firmware == "" || *root == "" || *ikernel == "" {
@@ -133,6 +136,12 @@ func install(args []string) error {
 	if err != nil {
 		return fmt.Errorf("system volume: %w", err)
 	}
+	// Nothing after this reads the System image again (the cache, registry and data
+	// steps work on the unpacked root and the device tree), so Lite can free its
+	// 8 GB before the cryptex is unpacked beside the root.
+	if *lite && !*keep && !*local {
+		discardImage(*firmware, fw.systemImage)
+	}
 
 	// The OS cryptex, where the System volume's System/Cryptexes/OS points, and the shared
 	// cache in it; without one the cache is on the System volume.
@@ -168,6 +177,9 @@ func install(args []string) error {
 				return fmt.Errorf("OS cryptex: %w", err)
 			}
 			cacheDir = filepath.Join(*root, "private/preboot/Cryptexes/OS/System/Library/Caches/com.apple.dyld")
+		}
+		if *lite && !*keep && !*local {
+			discardImage(*firmware, fw.cryptexImage)
 		}
 	}
 
@@ -205,15 +217,26 @@ func install(args []string) error {
 	}
 	if !*keep && !*local {
 		for _, name := range []string{fw.systemImage, fw.cryptexImage} {
-			if name == "" {
-				continue
-			}
-			os.Remove(img(name))
-			os.Remove(img(name) + ".key")
+			discardImage(*firmware, name)
 		}
 	}
 	step("done")
 	return nil
+}
+
+// discardImage removes a downloaded firmware image and the key file beside it. Best
+// effort: a failure only means the storage is freed later (or not at all), never that
+// the install is wrong, so it is reported on stderr and otherwise ignored.
+func discardImage(firmwareDir, name string) {
+	if name == "" {
+		return
+	}
+	for _, suffix := range []string{"", ".key"} {
+		path := filepath.Join(firmwareDir, name+suffix)
+		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+			fmt.Fprintf(os.Stderr, "fwprep: could not remove %s: %v\n", path, err)
+		}
+	}
 }
 
 func step(name string) { fmt.Println("step", name) }

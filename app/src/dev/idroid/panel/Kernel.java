@@ -81,7 +81,7 @@ final class Kernel {
             android.content.SharedPreferences prefs = c.getSharedPreferences(PhoneDisplay.PREFS, Context.MODE_PRIVATE);
             try {
                 display = new PhoneDisplay(prefs.getInt(PhoneDisplay.WIDTH, 390),
-                        prefs.getInt(PhoneDisplay.SCALE, 3)).effective(extra);
+                        Lite.displayScale(c, prefs)).effective(extra);
             } catch (IllegalArgumentException e) {
                 return launchFailed(c, boot, "Invalid phone display option", e);
             }
@@ -98,6 +98,19 @@ final class Kernel {
         }
         java.util.List<String> gpu = Gpu.start(c, home, display);
         cmd.addAll(gpu);
+        if (device == Device.PHONE && Lite.enabled(c)) {
+            // Earlier shedding of restartable guest processes under memory pressure
+            // (kernel/proc.cpp), so Android's low-memory killer does not take the whole
+            // app on a 4–6 GB phone.
+            cmd.add("--lite");
+            if (gpu.isEmpty()) {
+                // Drawn on the CPU, the guest's beat is ikernel's 60 Hz default; Lite
+                // halves it. (With a GPU host, Gpu.options caps the rate it asks for
+                // instead. A --refresh in ikernel.args comes after this and wins.)
+                cmd.add("--refresh");
+                cmd.add(String.valueOf(LiteProfile.REFRESH_HZ));
+            }
+        }
         if (device.ios() && gpu.isEmpty()) {
             // Drawn on the CPU, going Home from an app can abort backboardd ("found !=
             // slist->end ()", push_surface, ogl-context.cpp, under

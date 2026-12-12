@@ -107,6 +107,9 @@ final class FirmwareInstall {
                     "-device", device.model)
                     .directory(home)
                     .redirectError(new File(home, "fwprep.log"));
+            // Lite frees each downloaded image as soon as it is unpacked, so the
+            // install's peak storage is far below the standard figure (Setup).
+            if (device == Device.PHONE && Lite.enabled(context)) b.command().add("-lite");
             if (fd != null) {
                 try { Os.lseek(fd.getFileDescriptor(), 0, OsConstants.SEEK_SET); }
                 catch (android.system.ErrnoException e) { throw new IOException("Select a local, seekable IPSW file", e); }

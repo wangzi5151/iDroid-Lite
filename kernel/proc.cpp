@@ -44,6 +44,7 @@ namespace idroid::proc {
 const char* g_guest_env[16];
 int g_nguest_env = 0;
 const char* g_panel_env = nullptr;
+bool g_lite_memory = false;
 namespace {
 
 namespace d = idroid::darwin;
@@ -399,7 +400,12 @@ void on_exit(int status) {
 // MemAvailable and under pressure kills restartable guest processes: on-demand extensions
 // (widget and poster .appex processes, which launchd starts again when asked) below 12%,
 // and non-core system daemons below 6%. Core daemons (including iDroid's own installer and
-// DNS daemons), active camera capture, and foreground apps are never shed.
+// DNS daemons), active camera capture, and foreground apps are never shed. Under --lite
+// (lower-end phones) the same shedding starts far earlier — extensions below 25% available,
+// non-core daemons below 15%, in larger batches — because on a 4–6 GB phone 12% available
+// is only a few hundred megabytes, and Android's low-memory killer may take the whole app
+// before the standard thresholds ever fire. What is shed is restartable either way; Lite
+// only trades background daemons and widget extensions for keeping the foreground alive.
 int32_t memorystatus_level() { return g ? g->mem_level.load() : 80; }
 
 namespace {
@@ -462,8 +468,10 @@ void shed_under_pressure() {
   if (pct < 0) pct = 0;
   if (pct > 100) pct = 100;
   g->mem_level = static_cast<int32_t>(pct);
-  if (pct >= 12) return;
-  const bool severe = pct < 6;
+  const long shed_below = g_lite_memory ? 25 : 12;
+  const long severe_below = g_lite_memory ? 15 : 6;
+  if (pct >= shed_below) return;
+  const bool severe = pct < severe_below;
 
   struct Victim {
     int32_t pid;
@@ -504,7 +512,7 @@ void shed_under_pressure() {
     uint64_t hash;
     int64_t at_ns;
   } shed[kCooldownCap];
-  const int budget = severe ? 16 : 8;
+  const int budget = g_lite_memory ? (severe ? 24 : 12) : (severe ? 16 : 8);
   int killed = 0;
   for (int tier = 0; tier <= 1 && killed < budget; ++tier) {
     for (int i = 0; i < n && killed < budget; ++i) {

@@ -91,6 +91,9 @@ jobs:
           javac --release 8 -Xlint:all -Xlint:-options -d build/host/java-classes \
             app/src/dev/idroid/panel/InstallJobs.java tests/host/InstallJobsTest.java
           java -cp build/host/java-classes dev.idroid.panel.InstallJobsTest
+          javac --release 8 -Xlint:all -Xlint:-options -d build/host/java-classes \
+            app/src/dev/idroid/panel/LiteProfile.java tests/host/LiteProfileTest.java
+          java -cp build/host/java-classes dev.idroid.panel.LiteProfileTest
       # The base's ikernel, for the comparison of the two (the guest job). A pull request is
       # checked out merged into its target branch, whose commit is the merge's first parent.
       - name: ikernel of the base
@@ -299,6 +302,13 @@ jobs:
             < "$IDROID_LOCAL_DIR/fw.ipsw" 2>&1 | grep -v '^progress ' | tail -60
           rm -f "$IDROID_LOCAL_DIR/fw.ipsw"
           du -sh "$IDROID_LOCAL_DIR/root"; df -h "$IDROID_LOCAL_DIR"
+      # Sizes only, nothing of the firmware kept: where the root's gigabytes sit is what
+      # Lite's storage pruning has to be based on (docs/lite.md), not guesses.
+      - name: Root inventory (sizes only)
+        run: |
+          du -sh "$IDROID_LOCAL_DIR/root"/* 2>/dev/null | sort -rh | head -20
+          du -sh "$IDROID_LOCAL_DIR/root/System/Library"/* 2>/dev/null | sort -rh | head -20
+          du -sh "$IDROID_LOCAL_DIR/root/Applications"/* 2>/dev/null | sort -rh | head -30
       - name: Guest tests
         run: |
           scripts/run.sh /usr/local/bin/hello 2>&1 | tail -20 || true
