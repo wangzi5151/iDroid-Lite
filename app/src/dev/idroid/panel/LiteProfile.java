@@ -31,10 +31,11 @@ final class LiteProfile {
      * figure holds the ~11 GB download and the ~28 GB unpacked root at the same time;
      * Lite deletes each image right after unpacking it (fwprep install -lite), so the
      * peak is the download plus the System volume being unpacked, then the root plus the
-     * smaller cryptex image. 36 GB keeps a margin over that peak; it is a budget to be
-     * measured on a real device, not a promise (docs/lite.md).
+     * smaller cryptex image. The unpacked root measures 22 GB (the guest CI job prints it), so the
+     * calculated peak is about 25 GB and 32 GB keeps a margin over it; the peak itself
+     * still wants measuring on a real device (docs/lite.md).
      */
-    static final long STORAGE_WHOLE = 36_000_000_000L;
+    static final long STORAGE_WHOLE = 32_000_000_000L;
 
     private LiteProfile() { }
 

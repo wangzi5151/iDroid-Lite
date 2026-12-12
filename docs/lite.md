@@ -14,16 +14,21 @@ Lite is on by default where the phone reports less memory than an 8 GB device do
   chose a quality in Settings: 4/9 of the pixels to composite, on GPU and CPU alike.
 - **Guest refresh capped at 30 Hz** instead of the panel's rate (60–120 Hz): half or
   fewer frames for Core Animation, the Metal-to-Vulkan translator and the compositor.
+- **Earlier memory shedding** (`ikernel --lite`): upstream already kills restartable
+  guest processes under memory pressure (widget/poster extensions below 12% available,
+  non-core daemons below 6%). On a 4–6 GB phone that is too late — Android may kill the
+  whole app first — so Lite starts at 25% / 15% in larger batches. Core daemons and
+  foreground apps are never shed, exactly as upstream.
 - **Install storage peak cut**: `fwprep install -lite` deletes each downloaded firmware
   image as soon as it is unpacked, instead of holding the ~11 GB download beside the
-  ~28 GB unpacked root. The setup guide therefore asks for **36 GB** of free storage
+  22 GB unpacked root (measured by the guest CI job). The setup guide therefore asks for **32 GB** of free storage
   for a downloaded install instead of 50 GB. The trade-off: an interrupted install
   must download the deleted images again. A local IPSW install is unchanged (the file
   is read in place, so its peak is the root either way).
 
-These are budgets, not measurements. The 36 GB figure keeps a margin over the
-calculated peak (download + System volume unpacking, then root + cryptex image) and
-must be measured on a real device before it is advertised as a requirement.
+The 32 GB figure keeps a margin over the calculated peak (about 25 GB: download +
+System volume unpacking, then root + cryptex image; the root itself measures 22 GB
+in CI). The peak during a phone install still wants measuring on a real device.
 
 ## What is deliberately not done yet
 
