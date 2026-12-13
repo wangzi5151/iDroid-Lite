@@ -74,7 +74,8 @@ func install(args []string) error {
 	keep := fl.Bool("keep", false, "keep the images afterwards")
 	lite := fl.Bool("lite", false, "delete each downloaded image as soon as it is unpacked, "+
 		"so the install needs far less free storage at its peak (an interrupted install "+
-		"then has to download the deleted images again)")
+		"then has to download the deleted images again); on the phone, also leave out "+
+		"the pruned asset directories (prune.go)")
 	device := fl.String("device", phoneDevice, "the device the firmware is for")
 	fl.Parse(args)
 	if *firmware == "" || *root == "" || *ikernel == "" {
@@ -131,7 +132,12 @@ func install(args []string) error {
 		return err
 	}
 	// The volume's root has a .file (a placeholder of the APFS driver's) no root has.
-	err = extract(im, "", *root, func(rel string) bool { return rel == ".file" }, progressBytes)
+	// A Lite phone install also leaves out the pruned asset directories, so they are
+	// never written at all; pruneLite at the end stamps the root as pruned.
+	prune := *lite && *device == phoneDevice
+	err = extract(im, "", *root, func(rel string) bool {
+		return rel == ".file" || (prune && liteSkipPath(rel))
+	}, progressBytes)
 	im.Close()
 	if err != nil {
 		return fmt.Errorf("system volume: %w", err)
@@ -206,6 +212,12 @@ func install(args []string) error {
 	} else {
 		if err := prepareData(*root, *ikernel, false); err != nil {
 			return fmt.Errorf("data volume: %w", err)
+		}
+	}
+
+	if prune {
+		if _, err := pruneLite(*root); err != nil {
+			return fmt.Errorf("lite prune: %w", err)
 		}
 	}
 

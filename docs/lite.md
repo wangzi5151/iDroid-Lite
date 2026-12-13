@@ -21,14 +21,21 @@ Lite is on by default where the phone reports less memory than an 8 GB device do
   foreground apps are never shed, exactly as upstream.
 - **Install storage peak cut**: `fwprep install -lite` deletes each downloaded firmware
   image as soon as it is unpacked, instead of holding the ~11 GB download beside the
-  22 GB unpacked root (measured by the guest CI job). The setup guide therefore asks for **32 GB** of free storage
-  for a downloaded install instead of 50 GB. The trade-off: an interrupted install
-  must download the deleted images again. A local IPSW install is unchanged (the file
-  is read in place, so its peak is the root either way).
+  unpacked root (22 GB before pruning, measured by the guest CI job). The setup guide
+  therefore asks for **29 GB** of free storage for a downloaded install instead of
+  50 GB. The trade-off: an interrupted install must download the deleted images again.
+- **Storage pruning** (`tools/fwprep/prune.go`): about 1.7 GB of asset directories
+  whose feature is already off — Apple Watch faces and watch Settings panes, Siri and
+  Health assets, Setup Assistant bundles, placeholder apps, imaging ML networks,
+  carrier bundles — are never written by a Lite install, and are removed from an
+  existing root at the first Lite boot (`fwprep prune-lite`, stamped so later boots
+  skip it). Nothing pruned is an executable, a framework, or a launchd job's program.
+  One-way: turning Lite off does not bring them back; reinstalling the firmware does.
+  The guest CI job installs with `-lite`, so its tests run on a pruned root.
 
-The 32 GB figure keeps a margin over the calculated peak (about 25 GB: download +
-System volume unpacking, then root + cryptex image; the root itself measures 22 GB
-in CI). The peak during a phone install still wants measuring on a real device.
+The 29 GB figure keeps a margin over the calculated peak (about 23 GB: download +
+System volume unpacking without the pruned directories, then root + cryptex image).
+The peak during a phone install still wants measuring on a real device.
 
 ## What is deliberately not done yet
 
@@ -41,8 +48,11 @@ measurement showing the win and the boot still reaching the Home Screen:
 - **Single-app mode** (booting towards one app instead of the full Home Screen):
   the largest possible saving and the largest unknown, since UIKit apps expect
   SpringBoard, backboardd and RunningBoard to exist.
-- **Firmware file pruning** (unused system apps, language packs, voices, wallpapers):
-  saves storage, not memory, and risks signature and LaunchServices checks.
+- **Deeper firmware pruning** (unused system apps, language data, preinstalled
+  wallpaper/voice assets): the first round above only took directories whose feature
+  is already disabled. System apps risk LaunchServices migration, and language data
+  risks the keyboard; both want a booted-device check first. The CI inventory prints
+  the sizes inside LinguisticData and PreinstalledAssetsV2 to base this on.
 - **1× rendering scale**: iOS layouts and assets assume @2×/@3×; likely to break
   SpringBoard's assumptions for a blurry screen.
 - **Background freeze** of guest processes when the app is backgrounded: Android may
