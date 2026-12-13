@@ -26,7 +26,10 @@ if [ -z "$VERSION_CODE" ]; then
 fi
 rm -rf "$O" && mkdir -p "$O/classes" "$O/dex" "$O/gen"
 "$BT/aapt2" compile --dir app/res -o "$O/res.zip"
+# --custom-package: the app's package is dev.idroid.lite (beside upstream iDroid's),
+# while the Java sources stay dev.idroid.panel, which is where they look for R.
 "$BT/aapt2" link --debug-mode -o "$O/base.apk" -I "$JAR" --manifest app/AndroidManifest.xml --java "$O/gen" \
+  --custom-package dev.idroid.panel \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" "$O/res.zip"
 javac --release 8 -Xlint:-options -cp "$JAR" -d "$O/classes" $(find app/src "$O/gen" -name '*.java')
 "$BT/d8" --lib "$JAR" --min-api 26 --output "$O/dex" $(find "$O/classes" -name '*.class')

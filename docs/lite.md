@@ -7,8 +7,11 @@ software, or make encrypted App Store apps run — those limits are upstream's a
 
 ## What Lite mode does today (profile v1)
 
-Lite is on by default where the phone reports less memory than an 8 GB device does
-(4 GB and 6 GB phones), and can be switched in Settings. It applies to the phone only.
+Lite is on by default and can be switched in Settings. It applies to the phone only.
+The app is **iDroid Lite**, package `dev.idroid.lite`, so it installs beside upstream
+iDroid (`dev.idroid.panel`) with its own data; the two can be compared on one phone.
+Its panel-link port and GPU socket also differ, so both can run at once, and its
+update check looks at this fork's releases, not upstream's.
 
 - **Rendering scale 2× instead of 3×** (780 px wide instead of 1170) unless the user
   chose a quality in Settings: 4/9 of the pixels to composite, on GPU and CPU alike.

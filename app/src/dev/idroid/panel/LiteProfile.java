@@ -16,7 +16,8 @@ final class LiteProfile {
     /**
      * Less memory than an 8 GB device reports (part of it is the kernel's and the GPU's):
      * some 8 GB phones report ~6.91 GiB usable to Android, while 6 GB phones stay below
-     * 6 GiB. Below this, Lite is on unless the user turned it off.
+     * 6 GiB. Kept for the record of which phones Lite was aimed at; it no longer gates
+     * the default (below).
      */
     static final long MEMORY_RECOMMENDED = (6L << 30) + 1;
 
@@ -46,9 +47,15 @@ final class LiteProfile {
         return totalMemory > 0 && totalMemory < MEMORY_RECOMMENDED;
     }
 
-    /** The user's explicit choice where they made one; else the memory-based default. */
+    /**
+     * The user's explicit choice where they made one; else on. This app is the Lite
+     * edition — its own package beside upstream iDroid's — so Lite is its default on
+     * every phone, not only below 8 GB: a 12 GB phone that installed it got the
+     * standard budgets and the standard install peak, which is upstream's job. The
+     * Settings switch turns it off.
+     */
     static boolean enabled(boolean chosen, boolean choice, long totalMemory) {
-        return chosen ? choice : recommended(totalMemory);
+        return chosen ? choice : true;
     }
 
     /** The refresh rate to ask of the guest: capped in Lite, the panel's own otherwise. */

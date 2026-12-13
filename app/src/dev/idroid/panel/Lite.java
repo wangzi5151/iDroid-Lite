@@ -6,8 +6,9 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 /**
- * The Lite profile on this device (LiteProfile has the decisions): on by default where
- * the phone's memory is below what an 8 GB device reports, and switchable in Settings.
+ * The Lite profile on this device (LiteProfile has the decisions): on by default —
+ * this is the Lite edition, its own package beside upstream iDroid's — and switchable
+ * in Settings.
  * It applies to the phone only; the other devices keep their standard budgets.
  */
 final class Lite {

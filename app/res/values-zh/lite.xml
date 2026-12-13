@@ -2,5 +2,5 @@
 <resources>
     <string name="lite_title">Lite 模式</string>
     <string name="lite_on">已开启：2× 渲染、30 Hz，面向低配手机；安装所需的可用存储也大幅降低。下次启动生效。</string>
-    <string name="lite_off">已关闭：完整渲染质量和刷新率。内存低于 8 GB 时默认开启。</string>
+    <string name="lite_off">已关闭：完整渲染质量和刷新率。iDroid Lite 中默认开启。</string>
 </resources>
