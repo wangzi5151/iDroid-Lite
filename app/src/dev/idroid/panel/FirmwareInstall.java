@@ -141,8 +141,16 @@ final class FirmwareInstall {
                     }
                     long now = System.nanoTime();
                     if (now - sampleAt >= 2_000_000_000L) {
-                        double rate = (status.done - sampleDone) * 1e9 / (now - sampleAt);
-                        status.rate = status.rate == 0 ? rate : 0.7 * status.rate + 0.3 * rate;
+                        // No bytes counted in this sample is not a rate near zero: it is
+                        // work the counter does not see (hard-link copies, directory
+                        // modes). Averaging it in decayed the rate until the time left
+                        // read as millions of hours; unknown (0) shows no estimate.
+                        if (status.done > sampleDone) {
+                            double rate = (status.done - sampleDone) * 1e9 / (now - sampleAt);
+                            status.rate = status.rate == 0 ? rate : 0.7 * status.rate + 0.3 * rate;
+                        } else {
+                            status.rate = 0;
+                        }
                         sampleAt = now;
                         sampleDone = status.done;
                     }

@@ -349,15 +349,41 @@ func (e *extractor) file(r *apfs.Reader, buf []byte, job fileJob) error {
 
 // finish makes the hard links (copies where the system refuses them: an app may not make
 // them on Android, SELinux) and gives the directories their modes, after their contents:
-// a directory without write permission is still filled.
+// a directory without write permission is still filled. The links are made a processor
+// at a time like the files, and counted in the progress: on Android every one is a copy,
+// gigabytes of them, and done one at a time without counting, the install sat at one
+// percentage with its time-left estimate decaying towards infinity.
 func (e *extractor) finish() error {
-	for _, l := range e.links {
-		os.Remove(l[1])
-		if err := os.Link(l[0], l[1]); err != nil {
-			if err := copyFile(l[0], l[1]); err != nil {
-				return err
+	jobs := make(chan [2]string, 4096)
+	var wg sync.WaitGroup
+	var failOnce sync.Once
+	var failure error
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for l := range jobs {
+				os.Remove(l[1])
+				if err := os.Link(l[0], l[1]); err != nil {
+					if err := copyFile(l[0], l[1]); err != nil {
+						failOnce.Do(func() { failure = err })
+						continue
+					}
+				}
+				if info, err := os.Stat(l[1]); err == nil {
+					e.bytes.Add(info.Size())
+				}
+				e.files.Add(1)
 			}
-		}
+		}()
+	}
+	for _, l := range e.links {
+		jobs <- l
+	}
+	close(jobs)
+	wg.Wait()
+	if failure != nil {
+		return failure
 	}
 	for i := len(e.dirs) - 1; i >= 0; i-- {
 		if err := os.Chmod(e.dirs[i].path, e.dirs[i].mode); err != nil {
