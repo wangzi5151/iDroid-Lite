@@ -121,6 +121,9 @@ final class FirmwareInstall {
                     "-device", device.model)
                     .directory(home)
                     .redirectError(new File(home, "fwprep.log"));
+            // Lite frees each downloaded image as soon as it is unpacked, so the
+            // install peak is the unpacked root, not the root plus the download.
+            if (device == Device.PHONE) b.command().add("-lite");
             if (fd != null) {
                 try { Os.lseek(fd.getFileDescriptor(), 0, OsConstants.SEEK_SET); }
                 catch (android.system.ErrnoException e) { throw new IOException("Select a local, seekable IPSW file", e); }

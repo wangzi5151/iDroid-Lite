@@ -58,6 +58,8 @@ func main() {
 		err = wifiCmd(os.Args[2:])
 	case "sileo":
 		err = sileoCmd(os.Args[2:])
+	case "prune-lite":
+		err = pruneLiteCmd(os.Args[2:])
 	default:
 		usage()
 	}
