@@ -64,7 +64,13 @@ final class Kernel {
     /** Boots iOS unless it is running already (from this or an earlier app process). */
     static synchronized State boot(Context c) {
         if (shuttingDown) return State.FAILED;
-        return boot(c, false);
+        // Boot recovery (BootGuard): the last phone boot never reached the Home
+        // Screen, so this one is a safe boot on its own — upstream's safe mode,
+        // without the user having to find it. It draws on the CPU even where that
+        // was not chosen in the guide: a stuck boot is the case it exists for.
+        boolean recover = Device.current(c) == Device.PHONE && hasFirmware(c)
+                && BootGuard.shouldRecover(c);
+        return boot(c, recover);
     }
 
     static synchronized State safeBoot(Context c) throws IOException {
@@ -114,6 +120,7 @@ final class Kernel {
         synchronized (bootLock) {
             killAll();  // what is left of a boot that no longer serves the panel
             ++generation;  // a watcher of the last boot's end belongs to that one, not this
+            if (Device.current(c) == Device.PHONE) BootGuard.begin(c, safe);
         }
         BootStats boot = new BootStats(android.os.SystemClock.elapsedRealtime(), DisplayLink.frames());
         stats = boot;

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="lite_boot_ok">Boot recovery: last boot reached the Home Screen.</string>
+    <string name="lite_boot_safe">Boot recovery: safe boot (the previous boot did not reach the Home Screen).</string>
+    <string name="lite_boot_recovered">Boot recovery: recovered in safe mode; normal boots have resumed.</string>
+    <string name="diag_memory">iOS processes by memory (PSS)</string>
+</resources>

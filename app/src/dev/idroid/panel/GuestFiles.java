@@ -46,6 +46,7 @@ final class GuestFiles {
             registry(c, root);
             return;
         }
+        if (device == Device.PHONE && !BootGuard.safeActive()) litePrune(c, root);
         if (device == Device.PHONE) MicLink.prepare(c, root.getParentFile());
         copyCached(c, "assets/audio/iDroidAudio.driver/", new File(root, "Library/Audio/Plug-Ins/HAL/iDroidAudio.driver"));
         copyCached(c, "assets/daemons/", new File(root, "usr/libexec"));
@@ -66,6 +67,29 @@ final class GuestFiles {
             Log.w(TAG, "cannot prepare rootless bootstrap", e);
             // Not to be tried again at every boot: Settings shows it off and downloads again.
             if (!SileoBootstrap.isInstalled(root)) SileoDownload.reject(downloads);
+        }
+    }
+
+    /**
+     * The Lite pruned asset directories (tools/fwprep/prune.go): a root installed
+     * before Lite still carries them, so they are removed before the first normal
+     * boot. fwprep stamps the root, so later boots are a fast no-op. Safe boots
+     * skip it: recovery changes as little as possible. One-way — reinstalling
+     * firmware brings the directories back.
+     */
+    private static void litePrune(Context c, File root) {
+        try {
+            File fwprep = new File(c.getApplicationInfo().nativeLibraryDir, "libfwprep.so");
+            Process p = new ProcessBuilder(fwprep.getPath(), "prune-lite", "-root", root.getPath())
+                    .redirectErrorStream(true)
+                    .redirectOutput(new File(root.getParentFile(), "fwprep-prune.log"))
+                    .start();
+            if (!p.waitFor(60, java.util.concurrent.TimeUnit.SECONDS)) {
+                p.destroyForcibly();
+                Log.w(TAG, "Lite prune timed out; it finishes at the next boot");
+            } else if (p.exitValue() != 0) Log.w(TAG, "Lite prune failed (files/fwprep-prune.log)");
+        } catch (Exception e) {
+            Log.w(TAG, "cannot prune the root for Lite", e);
         }
     }
 

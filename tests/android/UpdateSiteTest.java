@@ -5,13 +5,13 @@ package dev.idroid.panel;
 public class UpdateSiteTest {
     public static void main(String[] args) {
         // The tag in the address a redirect gives.
-        String page = "https://github.com/tiann/iDroid/releases/tag/";
+        String page = "https://github.com/wangzi5151/iDroid-Lite/releases/tag/";
         if (!"v0.9".equals(UpdateSite.tagOf(page + "v0.9"))) throw new AssertionError();
         if (!"v0.9".equals(UpdateSite.tagOf(page + "v0.9?foo=bar#x"))) throw new AssertionError();
-        if (!"v0.9".equals(UpdateSite.tagOf("/tiann/iDroid/releases/tag/v0.9"))) throw new AssertionError();
+        if (!"v0.9".equals(UpdateSite.tagOf("/wangzi5151/iDroid-Lite/releases/tag/v0.9"))) throw new AssertionError();
         if (!"v0.10".equals(UpdateSite.tagOf(page + "v0.10/"))) throw new AssertionError();
-        for (String none : new String[] {null, "", "https://github.com/tiann/iDroid/releases", page,
-                "https://github.com/other/iDroid/releases/tag/v0.9", "https://github.com/tiann/iDroid/releases/latest"})
+        for (String none : new String[] {null, "", "https://github.com/wangzi5151/iDroid-Lite/releases", page,
+                "https://github.com/other/iDroid/releases/tag/v0.9", "https://github.com/wangzi5151/iDroid-Lite/releases/latest"})
             if (UpdateSite.tagOf(none) != null) throw new AssertionError(none);
 
         // Versions as the API's tags and release names gave them.
@@ -24,7 +24,7 @@ public class UpdateSiteTest {
             throw new AssertionError();
 
         // Addresses by the workflow's naming, each an APK that can be asked for.
-        String site = "https://github.com/tiann/iDroid/releases/";
+        String site = "https://github.com/wangzi5151/iDroid-Lite/releases/";
         if (!UpdateSite.asset("v0.9").equals(site + "download/v0.9/iDroid-v0.9.apk"))
             throw new AssertionError(UpdateSite.asset("v0.9"));
         if (!UpdateSite.asset(UpdateSite.BETA_TAG).equals(site + "download/beta/iDroid-beta.apk"))
@@ -33,7 +33,7 @@ public class UpdateSiteTest {
         if (!UpdateSite.page("v0.9").equals(page + "v0.9") || !UpdateSite.isPage(page + "v0.9", "v0.9")
                 || UpdateSite.isPage(page + "v0.9", "v0.8") || UpdateSite.isPage(null, "v0.9"))
             throw new AssertionError();
-        if (!UpdateSite.latest().equals(site + "latest") || !UpdateSite.feed().equals("https://github.com/tiann/iDroid/releases.atom"))
+        if (!UpdateSite.latest().equals(site + "latest") || !UpdateSite.feed().equals("https://github.com/wangzi5151/iDroid-Lite/releases.atom"))
             throw new AssertionError();
         System.out.println("UpdateSite OK");
     }
