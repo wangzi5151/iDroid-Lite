@@ -111,6 +111,7 @@ final class BootDiagnostics {
                     b.displayHz > 0 ? Integer.toString(b.displayHz) : "—");
         }
         return boot + "\n\n" + host + "\n\n" + a.getString(BootGuard.statusString(a))
+                + "\n" + a.getString(R.string.lite_perf, PerfGovernor.describe(a))
                 + "\n\n" + a.getString(R.string.diag_memory) + "\n" + memoryRanking();
     }
 }

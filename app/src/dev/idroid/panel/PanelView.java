@@ -211,9 +211,11 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
         Display display = getDisplay();
         int hz = display == null ? 0 : Math.round(display.getRefreshRate());
         synchronized (lock) {
-            if (stats != null && stats == Kernel.stats && !stats.ended())
+            if (stats != null && stats == Kernel.stats && !stats.ended()) {
                 stats.sample(android.os.SystemClock.elapsedRealtime(), DisplayLink.frames() + linkFrames - linkBaseline,
                         externalHolder == null ? hz : 0);
+                if (stats.fps >= 0) PerfGovernor.observe(getContext(), stats.fps);
+            }
         }
     }
 
