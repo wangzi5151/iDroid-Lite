@@ -138,7 +138,11 @@ final class Locales {
         android.content.ContentResolver cr = c.getContentResolver();
         float animations = android.provider.Settings.Global.getFloat(cr, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
         cmd.add("-reducemotion");
-        cmd.add(animations == 0f ? "yes" : "no");
+        // Lite's governor: animations are frames the GPU must draw; at the
+        // lighter tiers Reduce Motion is on unless the user took over.
+        boolean liteMotion = !PerfGovernor.manual(c)
+                && PerfTier.reduceTransparency(PerfGovernor.tier(c));
+        cmd.add(animations == 0f || liteMotion ? "yes" : "no");
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             int weight = c.getResources().getConfiguration().fontWeightAdjustment;
             if (weight != Configuration.FONT_WEIGHT_ADJUSTMENT_UNDEFINED) {

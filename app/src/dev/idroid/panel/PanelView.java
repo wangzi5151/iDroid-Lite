@@ -204,7 +204,13 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
             if (stats != null && stats == Kernel.stats && !stats.ended())
                 stats.sample(android.os.SystemClock.elapsedRealtime(), DisplayLink.frames() + linkFrames - linkBaseline,
                         externalHolder == null ? hz : 0);
-                if (stats.fps >= 0) PerfGovernor.observe(getContext(), stats.fps);
+                if (stats.fps >= 0 && PerfGovernor.observe(getContext(), stats.fps))
+                    applyRate(30);  // too heavy now: cap compositing this boot too
+                if (Build.VERSION.SDK_INT >= 29 && requestedHz > 30) {
+                    int heat = getContext().getSystemService(PowerManager.class)
+                            .getCurrentThermalStatus();
+                    if (heat >= PowerManager.THERMAL_STATUS_MODERATE) applyRate(30);
+                }
         }
     }
 
