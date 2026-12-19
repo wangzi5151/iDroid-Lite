@@ -91,12 +91,16 @@ final class PerfGovernor {
         return tier;
     }
 
-    /** One frame-rate sample from the panel; only flowing frames count. */
-    static synchronized void observe(Context c, long fps) {
-        if (judged || manual(c) || fps < 5) return;
+    /**
+     * One frame-rate sample from the panel; only flowing frames count.
+     * Returns true when this boot just judged the tier too heavy, so the
+     * panel can cap its own rate now instead of waiting for the next boot.
+     */
+    static synchronized boolean observe(Context c, long fps) {
+        if (judged || manual(c) || fps < 5) return false;
         samples++;
         fpsSum += fps;
-        if (samples < 60) return;
+        if (samples < 60) return false;
         judged = true;
         SharedPreferences p = prefs(c);
         int tier = tier(c);
@@ -108,6 +112,7 @@ final class PerfGovernor {
                 .putInt("tier", tier + move)
                 .putInt("lastAvgFps", (int) Math.round(avg))
                 .apply();
+        return move > 0;
     }
 
     /** Diagnostics' line: tier, what it draws, and the last measured rate. */
