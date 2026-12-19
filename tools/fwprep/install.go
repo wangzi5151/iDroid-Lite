@@ -130,6 +130,9 @@ func install(args []string) error {
 	socket := fl.String("local-ipsw-socket", "", "private Unix socket for IPSW descriptor")
 	keep := fl.Bool("keep", false, "keep the images afterwards")
 	device := fl.String("device", phoneDevice, "the device the firmware is for")
+	lite := fl.Bool("lite", false, "delete each downloaded image as soon as it is unpacked, "+
+		"and prune the Lite asset directories (prune.go); an interrupted install "+
+		"re-downloads the deleted images")
 	fl.Parse(args)
 	if *firmware == "" || *root == "" || *ikernel == "" {
 		usage()
@@ -211,6 +214,9 @@ func install(args []string) error {
 	}
 	err = extract(im, "", *root, installOptions(*root, true, systemCache), progressBytes)
 	im.Close()
+	if err == nil && *lite && !*keep && !*local {
+		discardImage(*firmware, fw.systemImage)
+	}
 	if err != nil {
 		return fmt.Errorf("system volume: %w", err)
 	}
@@ -232,6 +238,9 @@ func install(args []string) error {
 		}
 		err = extract(im, "", cryptexRoot, installOptions(cryptexRoot, false, cryptexCache), progressBytes)
 		im.Close()
+		if err == nil && *lite && !*keep && !*local {
+			discardImage(*firmware, fw.cryptexImage)
+		}
 		if err != nil {
 			return fmt.Errorf("OS cryptex: %w", err)
 		}
@@ -256,6 +265,9 @@ func install(args []string) error {
 			appCryptexRoot := filepath.Join(*root, "System/Volumes/Preboot/Cryptexes/App")
 			err = extract(im, "", appCryptexRoot, extractOptions{}, progressBytes)
 			im.Close()
+			if err == nil && *lite && !*keep && !*local {
+				discardImage(*firmware, fw.appCryptexImage)
+			}
 			if err != nil {
 				return fmt.Errorf("App cryptex: %w", err)
 			}
@@ -299,6 +311,11 @@ func install(args []string) error {
 		}
 	}
 
+	if *lite && *device == phoneDevice {
+		if _, err := pruneLite(*root); err != nil {
+			return fmt.Errorf("lite prune: %w", err)
+		}
+	}
 	// What scripts/demo.sh marks a root it installed with.
 	for _, f := range []string{".system-volume", "private/var/.data-volume"} {
 		if err := os.WriteFile(filepath.Join(*root, f), nil, 0o644); err != nil {
@@ -334,4 +351,14 @@ func lastLines(b []byte, n int) string {
 		lines = lines[len(lines)-n:]
 	}
 	return string(bytes.Join(lines, []byte("\n")))
+}
+
+// discardImage removes a downloaded firmware image and the key file beside it. Best
+// effort: the install has what it needs from it either way.
+func discardImage(firmwareDir, name string) {
+	if name == "" {
+		return
+	}
+	os.Remove(filepath.Join(firmwareDir, name))
+	os.Remove(filepath.Join(firmwareDir, name+".key"))
 }

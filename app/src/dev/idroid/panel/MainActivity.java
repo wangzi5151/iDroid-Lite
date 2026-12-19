@@ -23,7 +23,7 @@ import android.window.OnBackInvokedDispatcher;
  * is no side button (iOS is set not to lock: tools/fwprep/data.go).
  */
 public final class MainActivity extends Activity {
-    static final String ACTION_MAC_RESTARTED = "dev.idroid.panel.MAC_RESTARTED";
+    static final String ACTION_MAC_RESTARTED = "dev.idroid.lite.MAC_RESTARTED";
     /** Wait before re-hiding unexpectedly visible bars so transient swipe peeks are not fought. */
     private static final long IMMERSIVE_REHIDE_DELAY_MS = 2000;
 
@@ -851,6 +851,7 @@ public final class MainActivity extends Activity {
             return;
         }
         resumed = true;
+        GuestFreeze.foregrounded();
         syncMacDisplay();
         if (quickActions != null) quickActions.setActive(!isInPictureInPictureMode());
         if (mic != null) mic.focus(hasWindowFocus() && !isInPictureInPictureMode());
@@ -1210,6 +1211,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
+        if (!isInPictureInPictureMode()) GuestFreeze.backgrounded(this);
         if (mic != null) { mic.focus(false); mic = null; }
         View decor = getWindow().peekDecorView();
         if (decor != null) decor.removeCallbacks(releaseKeysIfUnfocused);

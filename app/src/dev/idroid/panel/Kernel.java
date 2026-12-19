@@ -64,7 +64,13 @@ final class Kernel {
     /** Boots iOS unless it is running already (from this or an earlier app process). */
     static synchronized State boot(Context c) {
         if (shuttingDown) return State.FAILED;
-        return boot(c, false);
+        // Boot recovery (BootGuard): the last phone boot never reached the Home
+        // Screen, so this one is a safe boot on its own — upstream's safe mode,
+        // without the user having to find it. It draws on the CPU even where that
+        // was not chosen in the guide: a stuck boot is the case it exists for.
+        boolean recover = Device.current(c) == Device.PHONE && hasFirmware(c)
+                && BootGuard.shouldRecover(c);
+        return boot(c, recover);
     }
 
     static synchronized State safeBoot(Context c) throws IOException {
@@ -114,6 +120,7 @@ final class Kernel {
         synchronized (bootLock) {
             killAll();  // what is left of a boot that no longer serves the panel
             ++generation;  // a watcher of the last boot's end belongs to that one, not this
+            if (Device.current(c) == Device.PHONE) BootGuard.begin(c, safe);
         }
         BootStats boot = new BootStats(android.os.SystemClock.elapsedRealtime(), DisplayLink.frames());
         stats = boot;
@@ -162,6 +169,7 @@ final class Kernel {
                 && panelPrefs.getBoolean(SileoBootstrap.ENABLED + device.model, false);
         PhoneDisplay display = null, lighter = null;
         String macPanelSpec = null;
+        int perfTier = device == Device.PHONE && !safe ? PerfGovernor.apply(c) : -1;
         if (device == Device.PHONE) {
             android.content.SharedPreferences prefs = c.getSharedPreferences(PhoneDisplay.PREFS, Context.MODE_PRIVATE);
             int quality = prefs.getInt(PhoneDisplay.SCALE, 3);
@@ -269,7 +277,9 @@ final class Kernel {
         int beforeExtra = cmd.size();
         cmd.addAll(extra);
         boolean requestsGpu = BootStats.requestsGpu(cmd);
-        if (device.ios()) Locales.reduceTransparency(c, root, cpuDisplay);
+        if (device.ios()) Locales.reduceTransparency(c, root,
+                cpuDisplay || (perfTier >= 0 && !PerfGovernor.manual(c)
+                        && PerfTier.reduceTransparency(perfTier)));
         if (program.isEmpty()) cmd.add("/sbin/launchd"); else cmd.addAll(program);
         File ended = new File(home, "ikernel.reboot");
         ended.delete();  // what an earlier system said as it ended

@@ -2,7 +2,7 @@
   <img src="assets/idroid-logo.svg" alt="iDroid" width="96" height="96">
 </p>
 
-<h1 align="center">iDroid</h1>
+<h1 align="center">iDroid Lite</h1>
 
 <p align="center">
   Run unmodified iOS natively on Android, inside an ordinary app.<br>
@@ -18,6 +18,12 @@
 </p>
 
 ---
+
+> **iDroid Lite** is a fork of tiann/iDroid for lower-end phones: automatic
+> boot recovery, a 29 GB install instead of 50 GB, and a process memory
+> ranking in diagnostics. It installs beside upstream iDroid. See
+> [docs/lite.md](docs/lite.md) for what it changes and what it deliberately
+> does not.
 
 iDroid runs an unmodified iOS system on Android — up to the Home Screen and apps — natively
 on your phone's arm64 CPU, inside an ordinary app, without root or flashing. There is no CPU

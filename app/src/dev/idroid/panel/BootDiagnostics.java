@@ -73,6 +73,19 @@ final class BootDiagnostics {
         history(c).edit().putString("previous", at + "\n\n" + report).apply();
     }
 
+    private static String cachedRanking = "";
+    private static long cachedRankingAt;
+
+    // The dialog ticks every second; reading every guest process's PSS that often
+    // is work the phone does not need. Five seconds is fresh enough for a ranking.
+    private static synchronized String memoryRanking() {
+        long now = SystemClock.elapsedRealtime();
+        if (now - cachedRankingAt < 5000 && !cachedRanking.isEmpty()) return cachedRanking;
+        cachedRanking = GuestMemory.describe(GuestMemory.snapshot(), 8);
+        cachedRankingAt = now;
+        return cachedRanking;
+    }
+
     static String summary(Context a, BootStats b) {
         ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
         a.getSystemService(ActivityManager.class).getMemoryInfo(m);
@@ -97,6 +110,12 @@ final class BootDiagnostics {
                             : b.gpu ? "GPU" : "CPU",
                     b.displayHz > 0 ? Integer.toString(b.displayHz) : "—");
         }
-        return boot + "\n\n" + host;
+        String conclusion = a.getString(R.string.lite_conclusion,
+                PerfGovernor.describe(a),
+                GuestFreeze.frozen() ? a.getString(R.string.lite_frozen)
+                        : a.getString(R.string.lite_running));
+        return conclusion + "\n\n" + boot + "\n\n" + host + "\n\n" + a.getString(BootGuard.statusString(a))
+                + "\n" + a.getString(R.string.lite_perf, PerfGovernor.describe(a))
+                + "\n\n" + a.getString(R.string.diag_memory) + "\n" + memoryRanking();
     }
 }

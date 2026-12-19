@@ -204,6 +204,13 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
             if (stats != null && stats == Kernel.stats && !stats.ended())
                 stats.sample(android.os.SystemClock.elapsedRealtime(), DisplayLink.frames() + linkFrames - linkBaseline,
                         externalHolder == null ? hz : 0);
+                if (stats.fps >= 0 && PerfGovernor.observe(getContext(), stats.fps))
+                    applyRate(30);  // too heavy now: cap compositing this boot too
+                if (Build.VERSION.SDK_INT >= 29 && requestedHz > 30) {
+                    int heat = getContext().getSystemService(PowerManager.class)
+                            .getCurrentThermalStatus();
+                    if (heat >= PowerManager.THERMAL_STATUS_MODERATE) applyRate(30);
+                }
         }
     }
 
@@ -1702,11 +1709,13 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
         return pm != null && pm.isPowerSaveMode();
     }
 
-    /** The rate to ask for now: `requestedHz`, capped at the saver rate (60 Hz) under saver. */
+    /** The rate to ask for now: `requestedHz`, capped under battery saver. Lite caps
+     *  saver at 30 Hz where upstream caps at 60: saver means the user asked for
+     *  battery over smoothness. */
     private int effectiveHz(boolean saver) {
         if (!saver) return requestedHz;
-        int hz = Math.round(Gpu.allowedRate(getContext(), true));
-        if (hz < 10) hz = 60;
+        int hz = Math.min(30, Math.round(Gpu.allowedRate(getContext(), true)));
+        if (hz < 10) hz = 30;
         return requestedHz > 0 ? Math.min(hz, requestedHz) : hz;
     }
 
@@ -1815,6 +1824,7 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
             long now = SystemClock.uptimeMillis();
             boolean wasUp = up(now);
             if (isReady && stats != null) stats.home(android.os.SystemClock.elapsedRealtime());
+            if (isReady) BootGuard.homeReached(getContext());
             if (isReady && !ready) {
                 readyAt = now;
                 framesAtReady = framesSeen = DisplayLink.frames() + linkFrames;
