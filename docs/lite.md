@@ -9,6 +9,15 @@ Upstream already does the rendering side of low-end support — 30 Hz limit,
 2× Auto quality, 6 GB memory allowance, manual safe mode, diagnostics — so
 Lite does not duplicate any of that. What Lite adds:
 
+- **Performance governor.** Upstream ships the speed knobs (rendering
+  quality, interface width, refresh limit) and leaves them at full quality
+  for every phone. Lite picks a tier for the phone — a 12 GB MediaTek/Mali
+  phone starts at 360pt, 2×, 30 Hz with Reduce Transparency, about 38% of
+  the pixels at half the frame rate — then learns from the frame rate it
+  actually gets: a tier the phone cannot hold drops one tier next boot,
+  three boots with headroom raise one. Changing quality, width or refresh
+  in Settings takes over from the governor for good. Diagnostics shows the
+  tier and the last measured rate.
 - **Boot recovery, automatic.** A phone boot that never reached the Home
   Screen makes the next boot a safe one (CPU drawing, no tweaks, no camera,
   no `ikernel.args`, no pruning) on its own, repeating until one reaches the

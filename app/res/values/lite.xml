@@ -5,4 +5,5 @@
     <string name="lite_boot_safe">Boot recovery: safe boot (the previous boot did not reach the Home Screen).</string>
     <string name="lite_boot_recovered">Boot recovery: recovered in safe mode; normal boots have resumed.</string>
     <string name="diag_memory">iOS processes by memory (PSS)</string>
+    <string name="lite_perf">Performance governor: %1$s</string>
 </resources>

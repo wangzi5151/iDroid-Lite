@@ -5,4 +5,5 @@
     <string name="lite_boot_safe">开机自救：安全模式启动中（上次开机没进主屏幕）。</string>
     <string name="lite_boot_recovered">开机自救：已用安全模式恢复，正常启动已恢复。</string>
     <string name="diag_memory">iOS 进程内存排行（PSS）</string>
+    <string name="lite_perf">性能调度：%1$s</string>
 </resources>
