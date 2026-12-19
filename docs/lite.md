@@ -18,6 +18,10 @@ Lite does not duplicate any of that. What Lite adds:
   three boots with headroom raise one. Changing quality, width or refresh
   in Settings takes over from the governor for good. Diagnostics shows the
   tier and the last measured rate.
+- **Background freeze.** Sixty seconds after the panel leaves the screen,
+  every guest process is stopped (SIGSTOP) and thawed on return — iOS
+  suspended one level up, instead of its daemons waking for nobody. Only a
+  boot that reached the Home Screen freezes.
 - **Boot recovery, automatic.** A phone boot that never reached the Home
   Screen makes the next boot a safe one (CPU drawing, no tweaks, no camera,
   no `ikernel.args`, no pruning) on its own, repeating until one reaches the

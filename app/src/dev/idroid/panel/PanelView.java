@@ -1709,11 +1709,13 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
         return pm != null && pm.isPowerSaveMode();
     }
 
-    /** The rate to ask for now: `requestedHz`, capped at the saver rate (60 Hz) under saver. */
+    /** The rate to ask for now: `requestedHz`, capped under battery saver. Lite caps
+     *  saver at 30 Hz where upstream caps at 60: saver means the user asked for
+     *  battery over smoothness. */
     private int effectiveHz(boolean saver) {
         if (!saver) return requestedHz;
-        int hz = Math.round(Gpu.allowedRate(getContext(), true));
-        if (hz < 10) hz = 60;
+        int hz = Math.min(30, Math.round(Gpu.allowedRate(getContext(), true)));
+        if (hz < 10) hz = 30;
         return requestedHz > 0 ? Math.min(hz, requestedHz) : hz;
     }
 

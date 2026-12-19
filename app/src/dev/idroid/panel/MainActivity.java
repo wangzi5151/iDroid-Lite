@@ -851,6 +851,7 @@ public final class MainActivity extends Activity {
             return;
         }
         resumed = true;
+        GuestFreeze.foregrounded();
         syncMacDisplay();
         if (quickActions != null) quickActions.setActive(!isInPictureInPictureMode());
         if (mic != null) mic.focus(hasWindowFocus() && !isInPictureInPictureMode());
@@ -1210,6 +1211,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
+        if (!isInPictureInPictureMode()) GuestFreeze.backgrounded(this);
         if (mic != null) { mic.focus(false); mic = null; }
         View decor = getWindow().peekDecorView();
         if (decor != null) decor.removeCallbacks(releaseKeysIfUnfocused);
