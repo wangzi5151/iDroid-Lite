@@ -1147,6 +1147,7 @@ public final class MainActivity extends Activity {
             return;
         }
         resumed = true;
+        GuestFreeze.foregrounded();
         refreshPowerState();
         bluetooth.focus(hasWindowFocus() && !isInPictureInPictureMode());
         syncGuestDisplay();
@@ -1568,6 +1569,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onStop() {
         bluetooth.stop();
+        if (!isInPictureInPictureMode()) GuestFreeze.backgrounded(this);
         if (mic != null) { mic.focus(false); mic = null; }
         View decor = getWindow().peekDecorView();
         if (decor != null) decor.removeCallbacks(releaseKeysIfUnfocused);

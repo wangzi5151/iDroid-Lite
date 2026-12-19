@@ -6,4 +6,7 @@
     <string name="lite_boot_recovered">开机自救：已用安全模式恢复，正常启动已恢复。</string>
     <string name="diag_memory">iOS 进程内存排行（PSS）</string>
     <string name="lite_perf">性能调度：%1$s</string>
+    <string name="lite_conclusion">Lite：%1$s · iOS %2$s</string>
+    <string name="lite_frozen">后台冻结中（省电）</string>
+    <string name="lite_running">运行中</string>
 </resources>
