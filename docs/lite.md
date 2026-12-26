@@ -1,7 +1,7 @@
 # iDroid Lite
 
 A fork of [tiann/iDroid](https://github.com/tiann/iDroid), based on upstream
-v0.10, aimed at lower-end phones. It installs beside upstream iDroid
+v0.12.0, aimed at lower-end phones. It installs beside upstream iDroid
 (`dev.idroid.lite`, "iDroid Lite") with its own data, and is signed with a fixed
 key so upgrades install over the old version and keep the installed iOS.
 
@@ -12,12 +12,17 @@ Lite does not duplicate any of that. What Lite adds:
 - **Performance governor.** Upstream ships the speed knobs (rendering
   quality, interface width, refresh limit) and leaves them at full quality
   for every phone. Lite picks a tier for the phone — a 12 GB MediaTek/Mali
-  phone starts at 360pt, 2×, 30 Hz with Reduce Transparency, about 38% of
-  the pixels at half the frame rate — then learns from the frame rate it
-  actually gets: a tier the phone cannot hold drops one tier next boot,
-  three boots with headroom raise one. Changing quality, width or refresh
-  in Settings takes over from the governor for good. Diagnostics shows the
-  tier and the last measured rate.
+  phone starts at 360pt, 2×, 30 Hz with Reduce Transparency and Reduce
+  Motion, about 38% of the pixels at half the frame rate — then learns from
+  the frame rate it actually gets: a tier the phone cannot hold drops one
+  tier next boot, three boots with headroom raise one. A tier judged too
+  heavy mid-boot caps compositing at once, and heat past Android's
+  "moderate" does the same until the phone cools. Changing quality, width
+  or refresh in Settings takes over from the governor for good.
+  Diagnostics shows the tier and the last measured rate.
+- **Battery saver means saver.** Under Android's battery saver the panel
+  caps at 30 Hz, where upstream caps at 60: the user asked for battery
+  over smoothness.
 - **Background freeze.** Sixty seconds after the panel leaves the screen,
   every guest process is stopped (SIGSTOP) and thawed on return — iOS
   suspended one level up, instead of its daemons waking for nobody. Only a

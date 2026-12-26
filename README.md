@@ -21,8 +21,9 @@
 ---
 
 > **iDroid Lite** is a fork of tiann/iDroid for lower-end phones: automatic
-> boot recovery, a 29 GB install instead of 50 GB, and a process memory
-> ranking in diagnostics. It installs beside upstream iDroid. See
+> boot recovery, a performance governor that learns the phone, a 29 GB
+> install instead of 50 GB, and a process memory ranking in diagnostics. It
+> installs beside upstream iDroid. See
 > [docs/lite.md](docs/lite.md) for what it changes and what it deliberately
 > does not.
 
