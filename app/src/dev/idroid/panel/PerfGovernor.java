@@ -43,7 +43,10 @@ final class PerfGovernor {
     }
 
     private static boolean mediatekOrMali() {
-        String soc = Build.SOC_MODEL == null ? "" : Build.SOC_MODEL.toLowerCase();
+        // SOC_MODEL is Android 12 and later (SettingsActivity reads it behind the
+        // same guard); HARDWARE covers the older phones that still name the SoC.
+        String soc = Build.VERSION.SDK_INT >= 31 && Build.SOC_MODEL != null
+                ? Build.SOC_MODEL.toLowerCase() : "";
         String hardware = Build.HARDWARE == null ? "" : Build.HARDWARE.toLowerCase();
         return soc.startsWith("mt") || hardware.startsWith("mt")
                 || soc.contains("dimensity") || hardware.contains("mali");
@@ -66,8 +69,10 @@ final class PerfGovernor {
     /**
      * Writes the tier into the display and refresh preferences the boot is
      * about to read, unless the user has taken them over. Returns the tier.
+     * Synchronized like observe(): the boot thread writes what the panel
+     * thread counts against.
      */
-    static int apply(Context c) {
+    static synchronized int apply(Context c) {
         SharedPreferences p = prefs(c);
         int tier = tier(c);
         SharedPreferences display = c.getSharedPreferences(PhoneDisplay.PREFS, Context.MODE_PRIVATE);
