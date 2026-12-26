@@ -260,6 +260,10 @@ jobs:
             app/src/dev/idroid/panel/HostPrivilege.java \
             tests/android/HostPrivilegeTest.java
           java -cp "$PRIV_CP" dev.idroid.panel.HostPrivilegeTest
+          # GuestMemory reads /proc only in its snapshot; its parser and its words run here.
+          javac --release 8 -encoding UTF-8 -Xlint:-options -cp "$ANDROID_JAR" -d build/host/java-classes \
+            app/src/dev/idroid/panel/GuestMemory.java tests/android/GuestMemoryTest.java
+          java -cp "$ANDROID_JAR:build/host/java-classes" dev.idroid.panel.GuestMemoryTest
 
   build-ikernel:
     needs: plan
