@@ -351,7 +351,7 @@ final class Kernel {
         boolean requestsGpu = BootStats.requestsGpu(cmd);
         if (device.ios()) Locales.reduceTransparency(c, root,
                 cpuDisplay || (perfTier >= 0 && !PerfGovernor.manual(c)
-                        && PerfTier.reduceTransparency(perfTier)));
+                        && PerfTier.reducesEffects(perfTier)));
         if (program.isEmpty()) cmd.add("/sbin/launchd"); else cmd.addAll(program);
         File ended = new File(home, "ikernel.reboot");
         ended.delete();  // what an earlier system said as it ended

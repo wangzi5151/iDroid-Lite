@@ -19,7 +19,8 @@ final class PerfTier {
     static int scale(int tier) { return tier == 0 ? 3 : 2; }
     /** Refresh limit in Hz; 0 is auto. */
     static int hz(int tier) { return tier >= 2 ? 30 : tier == 1 ? 60 : 0; }
-    static boolean reduceTransparency(int tier) { return tier >= 2; }
+    /** The tier's look: Reduce Transparency and Reduce Motion both come from this. */
+    static boolean reducesEffects(int tier) { return tier >= 2; }
 
     /**
      * -1, 0 or +1: where the tier moves after a boot with this record.

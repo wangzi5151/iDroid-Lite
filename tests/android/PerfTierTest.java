@@ -14,7 +14,7 @@ public class PerfTierTest {
         check(PerfTier.initial(12 * gb, true) == 2, "MediaTek/Mali at 12 GB");
         check(PerfTier.initial(12 * gb, false) == 1, "12 GB other SoC");
         check(PerfTier.width(2) == 360 && PerfTier.scale(2) == 2 && PerfTier.hz(2) == 30, "tier 2 shape");
-        check(PerfTier.reduceTransparency(2) && !PerfTier.reduceTransparency(1), "transparency from tier 2");
+        check(PerfTier.reducesEffects(2) && !PerfTier.reducesEffects(1), "lighter look from tier 2");
         // A tier the phone cannot hold drops; static boots never judge.
         check(PerfTier.verdict(2, 60, 18, 0) == 1, "18 fps at a 30 Hz tier drops");
         check(PerfTier.verdict(2, 10, 5, 0) == 0, "too few flowing samples");

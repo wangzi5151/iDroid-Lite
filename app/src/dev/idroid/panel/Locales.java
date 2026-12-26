@@ -146,7 +146,7 @@ final class Locales {
         // Lite's governor: animations are frames the GPU must draw; at the
         // lighter tiers Reduce Motion is on unless the user took over.
         boolean liteMotion = !PerfGovernor.manual(c)
-                && PerfTier.reduceTransparency(PerfGovernor.tier(c));
+                && PerfTier.reducesEffects(PerfGovernor.tier(c));
         cmd.add(animations == 0f || liteMotion ? "yes" : "no");
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             int weight = c.getResources().getConfiguration().fontWeightAdjustment;
