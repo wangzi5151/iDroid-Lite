@@ -21,7 +21,11 @@ final class PerfTier {
     static int hz(int tier) { return tier >= 2 ? 30 : tier == 1 ? 60 : 0; }
     static boolean reduceTransparency(int tier) { return tier >= 2; }
 
-    /** -1, 0 or +1: where the tier moves after a boot with this record. */
+    /**
+     * -1, 0 or +1: where the tier moves after a boot with this record.
+     * goodBoots counts the good boots before this one — the record is this boot's,
+     * so two before it make it the third, the one that raises.
+     */
     static int verdict(int tier, int flowingSamples, double avgFps, int goodBoots) {
         if (flowingSamples < 20) return 0;
         int target = hz(tier) > 0 ? hz(tier) : 60;

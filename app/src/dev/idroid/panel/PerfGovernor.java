@@ -106,9 +106,13 @@ final class PerfGovernor {
         int tier = tier(c);
         double avg = (double) fpsSum / samples;
         int target = PerfTier.hz(tier) > 0 ? PerfTier.hz(tier) : 60;
-        int good = avg > target * 0.95 ? p.getInt("goodBoots", 0) + 1 : 0;
-        int move = PerfTier.verdict(tier, samples, avg, good);
-        p.edit().putInt("goodBoots", move < 0 ? 0 : good)
+        // goodBoots counts the good boots before this one: two in the store make
+        // this third good boot the raising one (PerfTier.verdict). The store counts
+        // this boot too, the verdict does not — the third boot raises, as documented.
+        boolean goodBoot = avg > target * 0.95;
+        int good = p.getInt("goodBoots", 0);
+        int move = PerfTier.verdict(tier, samples, avg, goodBoot ? good : 0);
+        p.edit().putInt("goodBoots", move < 0 || !goodBoot ? 0 : good + 1)
                 .putInt("tier", tier + move)
                 .putInt("lastAvgFps", (int) Math.round(avg))
                 .apply();
