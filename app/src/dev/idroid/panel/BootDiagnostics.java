@@ -115,7 +115,6 @@ final class BootDiagnostics {
                 GuestFreeze.frozen() ? a.getString(R.string.lite_frozen)
                         : a.getString(R.string.lite_running));
         return conclusion + "\n\n" + boot + "\n\n" + host + "\n\n" + a.getString(BootGuard.statusString(a))
-                + "\n" + a.getString(R.string.lite_perf, PerfGovernor.describe(a))
                 + "\n\n" + a.getString(R.string.diag_memory) + "\n" + memoryRanking();
     }
 }
