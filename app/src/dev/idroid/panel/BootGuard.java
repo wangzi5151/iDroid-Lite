@@ -38,12 +38,14 @@ final class BootGuard {
         return p.getBoolean(PENDING, false) || p.getBoolean(PENDING_SAFE, false);
     }
 
-    /** A phone boot is beginning, safe or not. */
+    /** A phone boot is beginning, safe or not. commit(), not apply(): the
+     *  flag exists for the boot that gets killed, and an async write can die
+     *  with the process before it reaches disk. */
     static void begin(Context c, boolean safe) {
         prefs(c).edit()
                 .putBoolean(PENDING, !safe)
                 .putBoolean(PENDING_SAFE, safe)
-                .apply();
+                .commit();
         safeActive = safe;
         recoveredThisBoot = false;
     }
@@ -57,7 +59,7 @@ final class BootGuard {
                 .putBoolean(PENDING, false)
                 .putBoolean(PENDING_SAFE, false)
                 .putBoolean(RECOVERED, safeActive)
-                .apply();
+                .commit();  // synchronous, like begin(): a kill must not resurrect the flag
         safeActive = false;
     }
 
