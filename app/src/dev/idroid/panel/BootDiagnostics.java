@@ -110,10 +110,7 @@ final class BootDiagnostics {
                             : b.gpu ? "GPU" : "CPU",
                     b.displayHz > 0 ? Integer.toString(b.displayHz) : "—");
         }
-        String conclusion = a.getString(R.string.lite_conclusion,
-                PerfGovernor.describe(a),
-                GuestFreeze.frozen() ? a.getString(R.string.lite_frozen)
-                        : a.getString(R.string.lite_running));
+        String conclusion = a.getString(R.string.lite_conclusion, PerfGovernor.describe(a));
         return conclusion + "\n\n" + boot + "\n\n" + host + "\n\n" + a.getString(BootGuard.statusString(a))
                 + "\n\n" + a.getString(R.string.diag_memory) + "\n" + memoryRanking();
     }

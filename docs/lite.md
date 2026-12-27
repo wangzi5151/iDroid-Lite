@@ -23,10 +23,6 @@ Lite does not duplicate any of that. What Lite adds:
 - **Battery saver means saver.** Under Android's battery saver the panel
   caps at 30 Hz, where upstream caps at 60: the user asked for battery
   over smoothness.
-- **Background freeze.** Sixty seconds after the panel leaves the screen,
-  every guest process is stopped (SIGSTOP) and thawed on return — iOS
-  suspended one level up, instead of its daemons waking for nobody. Only a
-  boot that reached the Home Screen freezes.
 - **Boot recovery, automatic.** A phone boot that never reached the Home
   Screen makes the next boot a safe one (CPU drawing, no tweaks, no camera,
   no `ikernel.args`, no pruning) on its own, repeating until one reaches the
@@ -45,6 +41,11 @@ Lite does not duplicate any of that. What Lite adds:
 - **Process memory ranking.** Diagnostics lists iOS processes by real PSS
   read from `/proc` (guest RSS is fiction), the evidence any future daemon
   diet has to be based on.
+
+Held back for its own device verification: background freeze (SIGSTOP the
+guest a minute after the panel leaves, thaw on return). The thaw had no
+fallback if the app process died while frozen, and whether iOS resumes
+cleanly is unproven on a phone, so it stays out until both are settled.
 
 Deliberately not done: true single-app mode (apps depend on SpringBoard /
 backboardd / RunningBoard as core hosts), 1× rendering, batch-disabling
