@@ -368,8 +368,12 @@ func install(args []string) error {
 	}
 
 	if *lite && *device == phoneDevice {
+		// Pruning is a saving, not a requirement: it must not veto an
+		// install whose images are already unpacked (and, with -lite,
+		// deleted — a retry would re-download ~11 GB). Warn and go on;
+		// the app retries the prune before the next boot anyway.
 		if _, err := pruneLite(*root); err != nil {
-			return fmt.Errorf("lite prune: %w", err)
+			fmt.Fprintf(os.Stderr, "fwprep: lite prune failed, continuing: %v\n", err)
 		}
 	}
 	// What scripts/demo.sh marks a root it installed with.

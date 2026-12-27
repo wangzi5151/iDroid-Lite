@@ -8,29 +8,6 @@ import (
 	"testing"
 )
 
-func TestLiteSkipPath(t *testing.T) {
-	for _, rel := range []string{
-		"System/Library/NanoTimeKit",
-		"System/Library/NanoTimeKit/Faces/a.bundle",
-		"System/Library/Carrier Bundles/ATT.bundle",
-	} {
-		if !liteSkipPath(rel) {
-			t.Errorf("%s should be pruned", rel)
-		}
-	}
-	for _, rel := range []string{
-		"System/Library/NanoTimeKitExtras", // a sibling whose name merely starts alike
-		"System/Library/Fonts",
-		"Applications/Music.app",
-		"sbin/launchd",
-		".file",
-	} {
-		if liteSkipPath(rel) {
-			t.Errorf("%s should be kept", rel)
-		}
-	}
-}
-
 func TestPruneLite(t *testing.T) {
 	root := t.TempDir()
 	write := func(rel string, size int) {

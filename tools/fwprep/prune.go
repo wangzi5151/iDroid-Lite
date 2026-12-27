@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 )
 
 // Lite storage pruning: asset directories of the phone's firmware whose feature is
@@ -38,17 +37,6 @@ const litePruneVersion = "lite-prune-v2\n"
 
 func litePruneStamp(root string) string {
 	return filepath.Join(root, "System/Library/Caches/idroid/.lite-pruned")
-}
-
-// liteSkipPath says whether a path in the System volume (relative to its root, as
-// extract's skip sees it) is inside a pruned directory.
-func liteSkipPath(rel string) bool {
-	for _, dir := range litePruneDirs {
-		if rel == dir || strings.HasPrefix(rel, dir+"/") {
-			return true
-		}
-	}
-	return false
 }
 
 // pruneLite removes the pruned directories from an installed root and reports about
