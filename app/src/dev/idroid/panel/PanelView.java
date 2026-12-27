@@ -66,6 +66,12 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
      */
     private volatile int requestedHz;
     private volatile boolean saverOn;  // saver as last applied; any thread
+    // Lite's 30 Hz caps, as state effectiveHz() folds in rather than one-shot
+    // applyRate() calls a later rate report would silently undo: judged too
+    // heavy holds for the rest of the boot, heat holds until a sample finds
+    // the phone cool again. Both reset with the boot (clearFailure).
+    private volatile boolean cappedThisBoot;
+    private volatile boolean thermalCapped;
     // Battery saver changes, as Settings.Global's low_power: on, this panel's rate
     // requests cap at 60 Hz; off, they go back to the guest's own rate. The guest's
     // beat cannot move (kernel/main.cpp baked --refresh into its environment at
@@ -211,9 +217,24 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
         Display display = getDisplay();
         int hz = display == null ? 0 : Math.round(display.getRefreshRate());
         synchronized (lock) {
-            if (stats != null && stats == Kernel.stats && !stats.ended())
+            if (stats != null && stats == Kernel.stats && !stats.ended()) {
                 stats.sample(android.os.SystemClock.elapsedRealtime(), DisplayLink.frames() + linkFrames - linkBaseline,
                         externalHolder == null ? hz : 0);
+                if (stats.fps >= 0 && PerfGovernor.observe(getContext(), stats.fps)
+                        && !cappedThisBoot) {
+                    cappedThisBoot = true;  // too heavy now: cap compositing this boot too
+                    applyRateNow();
+                }
+                if (Build.VERSION.SDK_INT >= 29) {
+                    int heat = getContext().getSystemService(PowerManager.class)
+                            .getCurrentThermalStatus();
+                    boolean hot = heat >= PowerManager.THERMAL_STATUS_MODERATE;
+                    if (hot != thermalCapped) {
+                        thermalCapped = hot;  // cap while hot, lift once cool
+                        applyRateNow();
+                    }
+                }
+            }
         }
     }
 
@@ -421,6 +442,8 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
         if (!reset && !failed) return;
         layerFramesAtBoot = DisplayLink.frames();
         requestedHz = 0;  // the last boot's rate goes with it: the new guest reports its own
+        cappedThisBoot = false;
+        thermalCapped = false;
         failed = false;
         status = "";
         statusDetail = "";
@@ -1636,12 +1659,21 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
         return pm != null && pm.isPowerSaveMode();
     }
 
-    /** The rate to ask for now: `requestedHz`, capped at the saver rate (60 Hz) under saver. */
+    /** The rate to ask for now: `requestedHz`, capped under battery saver. Lite caps
+     *  saver at 30 Hz where upstream caps at 60: saver means the user asked for
+     *  battery over smoothness. Lite's judged-too-heavy and thermal caps fold in
+     *  here too, so no later rate report lifts them early. */
     private int effectiveHz(boolean saver) {
-        if (!saver) return requestedHz;
-        int hz = Math.round(Gpu.allowedRate(getContext(), true));
-        if (hz < 10) hz = 60;
-        return requestedHz > 0 ? Math.min(hz, requestedHz) : hz;
+        int hz;
+        if (!saver) {
+            hz = requestedHz;
+        } else {
+            hz = Math.min(30, Math.round(Gpu.allowedRate(getContext(), true)));
+            if (hz < 10) hz = 30;
+            hz = requestedHz > 0 ? Math.min(hz, requestedHz) : hz;
+        }
+        if (cappedThisBoot || thermalCapped) hz = hz > 0 ? Math.min(hz, 30) : 30;
+        return hz;
     }
 
     /**
@@ -1765,6 +1797,7 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
             long now = SystemClock.uptimeMillis();
             boolean wasUp = up(now);
             if (isReady && stats != null) stats.home(android.os.SystemClock.elapsedRealtime());
+            if (isReady) BootGuard.homeReached(getContext());
             if (isReady && !ready) {
                 readyAt = now;
                 framesAtReady = framesSeen = DisplayLink.frames() + linkFrames;
