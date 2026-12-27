@@ -27,7 +27,7 @@ final class Locales {
 
     private Locales() { }
 
-    static void apply(Context c, File root) {
+    static void apply(Context c, File root, boolean liteMotion) {
         File fwprep = new File(c.getApplicationInfo().nativeLibraryDir, "libfwprep.so");
         if (!fwprep.exists()) return;
         Context host = host(c);
@@ -78,7 +78,7 @@ final class Locales {
             case UiModeManager.MODE_NIGHT_NO: cmd.add("no"); break;
             default: cmd.add("auto"); break;  // MODE_NIGHT_AUTO, MODE_NIGHT_CUSTOM
         }
-        accessibility(host, cmd);
+        accessibility(host, cmd, liteMotion);
         run(cmd, ProcessBuilder.Redirect.to(new File(root.getParentFile(), "fwprep-locale.log")));
     }
 
@@ -137,16 +137,14 @@ final class Locales {
      * Android's font size, "Remove animations" (or animations scaled to off) and bold text, as
      * iOS's Text Size, Reduce Motion and Bold Text.
      */
-    private static void accessibility(Context c, List<String> cmd) {
+    private static void accessibility(Context c, List<String> cmd, boolean liteMotion) {
         cmd.add("-textsize");
         cmd.add(textSize(c.getResources().getConfiguration().fontScale));
         android.content.ContentResolver cr = c.getContentResolver();
         float animations = android.provider.Settings.Global.getFloat(cr, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
         cmd.add("-reducemotion");
-        // Lite's governor: animations are frames the GPU must draw; at the
-        // lighter tiers Reduce Motion is on unless the user took over.
-        boolean liteMotion = !PerfGovernor.manual(c)
-                && PerfTier.reducesEffects(PerfGovernor.tier(c));
+        // Lite's governor (liteMotion, decided by the boot that governs):
+        // animations are frames the GPU must draw.
         cmd.add(animations == 0f || liteMotion ? "yes" : "no");
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             int weight = c.getResources().getConfiguration().fontWeightAdjustment;

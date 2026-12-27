@@ -34,6 +34,10 @@ final class PerfGovernor {
     private static int samples;
     private static long fpsSum;
     private static boolean judged;
+    // Learning runs only for the boot apply() governed (a phone's normal boot).
+    // A safe boot draws on the CPU and a watch or Mac boot is another guest;
+    // their frame samples must not move the phone's tier.
+    private static boolean armed;
 
     private PerfGovernor() { }
 
@@ -77,14 +81,26 @@ final class PerfGovernor {
         int tier = tier(c);
         SharedPreferences display = c.getSharedPreferences(PhoneDisplay.PREFS, Context.MODE_PRIVATE);
         SharedPreferences panel = c.getSharedPreferences("panel", Context.MODE_PRIVATE);
+        String refresh = PerfTier.hz(tier) == 30 ? "HZ30" : PerfTier.hz(tier) == 60 ? "HZ60" : "AUTO";
         if (p.contains("wroteWidth")) {
             boolean untouched = display.getInt(PhoneDisplay.WIDTH, 390) == p.getInt("wroteWidth", -1)
                     && display.getInt(PhoneDisplay.SCALE, 3) == p.getInt("wroteScale", -1)
                     && panel.getString("refresh_mode", "AUTO").equals(p.getString("wroteRefresh", ""));
             if (!untouched && !manual(c)) p.edit().putBoolean("manual", true).apply();
+        } else if (!manual(c)
+                && (display.contains(PhoneDisplay.WIDTH)
+                        && display.getInt(PhoneDisplay.WIDTH, 390) != PerfTier.width(tier)
+                    || display.contains(PhoneDisplay.SCALE)
+                        && display.getInt(PhoneDisplay.SCALE, 3) != PerfTier.scale(tier)
+                    || panel.contains("refresh_mode")
+                        && !refresh.equals(panel.getString("refresh_mode", "AUTO")))) {
+            // First run, but the user already chose in Settings before the
+            // governor ever wrote: that choice is the takeover, not ours to
+            // overwrite. (Only Settings and this class write these keys.)
+            p.edit().putBoolean("manual", true).apply();
         }
+        armed = !manual(c);
         if (manual(c)) return tier;
-        String refresh = PerfTier.hz(tier) == 30 ? "HZ30" : PerfTier.hz(tier) == 60 ? "HZ60" : "AUTO";
         display.edit().putInt(PhoneDisplay.WIDTH, PerfTier.width(tier))
                 .putInt(PhoneDisplay.SCALE, PerfTier.scale(tier)).apply();
         panel.edit().putString("refresh_mode", refresh).apply();
@@ -101,8 +117,17 @@ final class PerfGovernor {
      * Returns true when this boot just judged the tier too heavy, so the
      * panel can cap its own rate now instead of waiting for the next boot.
      */
+    /** A boot the governor does not govern (safe, watch, Mac): stop learning
+     *  until the next governed boot, and drop any partial count. */
+    static synchronized void disarm() {
+        armed = false;
+        samples = 0;
+        fpsSum = 0;
+        judged = false;
+    }
+
     static synchronized boolean observe(Context c, long fps) {
-        if (judged || manual(c) || fps < 5) return false;
+        if (!armed || judged || manual(c) || fps < 5) return false;
         samples++;
         fpsSum += fps;
         if (samples < 60) return false;

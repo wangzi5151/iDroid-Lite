@@ -213,6 +213,7 @@ final class Kernel {
         PhoneDisplay display = null, lighter = null;
         String macPanelSpec = null;
         int perfTier = device == Device.PHONE && !safe ? PerfGovernor.apply(c) : -1;
+        if (perfTier < 0) PerfGovernor.disarm();  // safe/watch/Mac frames teach it nothing
         if (device == Device.PHONE) {
             android.content.SharedPreferences prefs = c.getSharedPreferences(PhoneDisplay.PREFS, Context.MODE_PRIVATE);
             int quality = prefs.getInt(PhoneDisplay.SCALE, 3);
@@ -240,10 +241,14 @@ final class Kernel {
         boolean islandFill = "always".equals(islandMode);
         // Guest file staging, fwprep helpers, and locale sync touch different paths from gpu-host
         // startup; overlap them on a worker thread and join before reading camera/Sileo state.
+        // Reduce Motion from the governor only where it governs: a phone's
+        // normal boot at a lighter tier (safe boots run no tweaks).
+        boolean liteMotion = perfTier >= 0 && !PerfGovernor.manual(c)
+                && PerfTier.reducesEffects(perfTier);
         Runnable guestPrep = () -> {
             GuestFiles.install(c, root, camera, sileoSetting, islandFill);
             syncAppliedSerial(home, bootSerial);
-            if (device.ios()) Locales.apply(c, root);  // Android's languages, region, clock format
+            if (device.ios()) Locales.apply(c, root, liteMotion);  // Android's languages, region, clock format
         };
         java.util.List<String> gpu;
         if (safe) {
